@@ -1087,7 +1087,6 @@ if st.session_state["page"] == "admin":
     else:
 
         p_images, p_labels, p_preds, p_confs = load_pending()
-        f_images, _ = load_feedback()
 
         top_c1, top_c2 = st.columns([3, 1], vertical_alignment="center")
 
@@ -1106,10 +1105,6 @@ if st.session_state["page"] == "admin":
             if st.button("Logout", key="admin_logout_btn", use_container_width=True):
                 st.session_state["admin_authenticated"] = False
                 st.rerun()
-
-        m1, m2 = st.columns(2)
-        m1.metric("Pending for Review", len(p_images))
-        m2.metric("Approved Feedback Images", len(f_images))
 
         st.divider()
 
