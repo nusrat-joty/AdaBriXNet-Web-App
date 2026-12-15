@@ -28,11 +28,26 @@ CONFIDENCE_THRESHOLD = 0.80
 BASE_WEIGHTS = "AdaBriXNet_base.weights.h5"
 ADAPTED_WEIGHTS = "AdaBriXNet_adapted.weights.h5"
 FEEDBACK_FILE = "feedback_replay.npz"
+PENDING_FILE = "pending_feedback.npz"
 
 LEARNING_RATE = 1e-5
 AUGMENTED_COPIES = 8
 REPLAY_LIMIT = 96
 MAX_TRAINING_ROUNDS = 15
+PENDING_LIMIT = 200
+
+
+# ============================================================
+# ADMIN AUTHENTICATION
+# ============================================================
+
+def get_admin_password():
+    try:
+        if "ADMIN_PASSWORD" in st.secrets:
+            return str(st.secrets["ADMIN_PASSWORD"])
+    except Exception:
+        pass
+    return os.environ.get("ADMIN_PASSWORD", "admin123")
 
 
 # ============================================================
@@ -144,7 +159,7 @@ def predict_image(model, image_array):
 
 
 # ============================================================
-# FEEDBACK STORAGE
+# APPROVED FEEDBACK STORAGE (REPLAY BUFFER)
 # ============================================================
 
 def load_feedback():
@@ -177,7 +192,84 @@ def save_feedback(images, labels):
 
 
 # ============================================================
-# ADAPTIVE LEARNING
+# PENDING ADMIN APPROVAL STORAGE
+# ============================================================
+
+def load_pending():
+
+    if not os.path.exists(PENDING_FILE):
+
+        return (
+            np.empty((0, 256, 256, 3), dtype=np.float32),
+            np.empty((0,), dtype=np.float32),
+            np.empty((0,), dtype=np.float32),
+            np.empty((0,), dtype=np.float32)
+        )
+
+    data = np.load(PENDING_FILE)
+
+    return (
+        data["images"].astype(np.float32),
+        data["labels"].astype(np.float32),
+        data["pred_labels"].astype(np.float32),
+        data["pred_confidences"].astype(np.float32)
+    )
+
+
+def save_pending(images, labels, pred_labels, pred_confidences):
+
+    np.savez_compressed(
+        PENDING_FILE,
+        images=images.astype(np.float32),
+        labels=labels.astype(np.float32),
+        pred_labels=pred_labels.astype(np.float32),
+        pred_confidences=pred_confidences.astype(np.float32)
+    )
+
+
+def add_pending(image_array, true_label, result):
+
+    old_images, old_labels, old_preds, old_confs = load_pending()
+
+    y_index = CLASS_INDICES[true_label]
+    pred_index = CLASS_INDICES[result["label"]]
+
+    all_images = np.concatenate(
+        [old_images, image_array[None, ...]], axis=0
+    )
+    all_labels = np.concatenate(
+        [old_labels, np.array([y_index], dtype=np.float32)], axis=0
+    )
+    all_preds = np.concatenate(
+        [old_preds, np.array([pred_index], dtype=np.float32)], axis=0
+    )
+    all_confs = np.concatenate(
+        [old_confs, np.array([result["confidence"]], dtype=np.float32)], axis=0
+    )
+
+    all_images = all_images[-PENDING_LIMIT:]
+    all_labels = all_labels[-PENDING_LIMIT:]
+    all_preds = all_preds[-PENDING_LIMIT:]
+    all_confs = all_confs[-PENDING_LIMIT:]
+
+    save_pending(all_images, all_labels, all_preds, all_confs)
+
+
+def remove_pending(index):
+
+    images, labels, preds, confs = load_pending()
+
+    if len(images) == 0 or index >= len(images):
+        return
+
+    mask = np.ones(len(images), dtype=bool)
+    mask[index] = False
+
+    save_pending(images[mask], labels[mask], preds[mask], confs[mask])
+
+
+# ============================================================
+# ADAPTIVE LEARNING (ONLY CALLED AFTER ADMIN APPROVAL)
 # ============================================================
 
 def adapt_model(model, image_array, true_label):
@@ -962,42 +1054,6 @@ header[data-testid="stHeader"] {
 
 
 /* ==========================================================
-   PROGRESS BAR
-========================================================== */
-
-.stProgress {
-    margin-top: 15px;
-    margin-bottom: 20px;
-}
-
-.stProgress > div > div {
-    background: #1B3558;
-
-    border-radius: 20px;
-
-    height: 11px;
-}
-
-.stProgress > div > div > div {
-    background: linear-gradient(
-        90deg,
-        #2563EB,
-        #4B9BEF,
-        #75C0FF
-    );
-
-    border-radius: 20px;
-}
-
-.stProgress p {
-    color: #8FA5C1 !important;
-
-    font-size: 12px !important;
-    font-weight: 800 !important;
-}
-
-
-/* ==========================================================
    STATUS MESSAGES
 ========================================================== */
 
@@ -1049,6 +1105,30 @@ header[data-testid="stHeader"] {
     margin: 19px 0;
 }
 
+.status-pending {
+    background: linear-gradient(
+        110deg,
+        rgba(139, 92, 246, 0.15),
+        rgba(139, 92, 246, 0.05)
+    );
+
+    border: 1px solid rgba(139, 92, 246, 0.35);
+
+    border-left: 4px solid #8B5CF6;
+
+    border-radius: 13px;
+
+    padding: 20px;
+
+    color: #DDD6FE !important;
+
+    font-size: 13px !important;
+    line-height: 2 !important;
+    font-weight: 600 !important;
+
+    margin: 19px 0;
+}
+
 .status-heading {
     font-family: 'Outfit', sans-serif;
 
@@ -1064,7 +1144,8 @@ header[data-testid="stHeader"] {
 }
 
 .status-good strong,
-.status-warning strong {
+.status-warning strong,
+.status-pending strong {
     color: #FFFFFF;
     font-weight: 800;
 }
@@ -1173,6 +1254,26 @@ hr {
 
 [data-testid="stVerticalBlock"] {
     gap: 0.85rem;
+}
+
+
+/* ==========================================================
+   SIDEBAR (ADMIN PANEL)
+========================================================== */
+
+[data-testid="stSidebar"] {
+    background: #081529 !important;
+    border-right: 1px solid #1B3558;
+}
+
+[data-testid="stSidebar"] * {
+    color: #C5D6EB;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: #F0F6FF !important;
 }
 
 
@@ -1322,7 +1423,8 @@ hr {
     }
 
     .status-good,
-    .status-warning {
+    .status-warning,
+    .status-pending {
         padding: 16px;
         font-size: 12px !important;
     }
@@ -1349,6 +1451,120 @@ except Exception as error:
 
     st.error(str(error))
     st.stop()
+
+
+# ============================================================
+# ADMIN SIDEBAR PANEL
+# ============================================================
+
+with st.sidebar:
+
+    st.markdown("## 🔐 Admin Approval Panel")
+
+    st.caption(
+        "Only approved submissions train the model."
+    )
+
+    admin_input = st.text_input(
+        "Admin Password",
+        type="password",
+        key="admin_password_input"
+    )
+
+    if admin_input:
+
+        if admin_input == get_admin_password():
+
+            st.session_state["admin_authenticated"] = True
+            st.success("✅ Admin authenticated")
+
+        else:
+
+            st.session_state["admin_authenticated"] = False
+            st.error("❌ Incorrect password")
+
+
+    if st.session_state.get("admin_authenticated"):
+
+        p_images, p_labels, p_preds, p_confs = load_pending()
+
+        st.markdown("---")
+        st.markdown(
+            f"### 📥 Pending Submissions: **{len(p_images)}**"
+        )
+
+        if len(p_images) == 0:
+
+            st.info("No pending labels to review.")
+
+        else:
+
+            for i in range(len(p_images) - 1, -1, -1):
+
+                requested_label = CLASS_NAMES[int(p_labels[i])]
+                prev_pred_label = CLASS_NAMES[int(p_preds[i])]
+                prev_conf = float(p_confs[i])
+
+                with st.container(border=True):
+
+                    st.image(
+                        p_images[i],
+                        caption=f"Pending #{i + 1}",
+                        width=160
+                    )
+
+                    st.caption(
+                        f"Model predicted: **{prev_pred_label}** "
+                        f"({prev_conf:.1%})"
+                    )
+
+                    st.caption(
+                        f"Requested label: **{requested_label}**"
+                    )
+
+                    c1, c2 = st.columns(2)
+
+                    with c1:
+                        if st.button(
+                            "✅ Approve",
+                            key=f"approve_{i}",
+                            type="primary",
+                            use_container_width=True
+                        ):
+
+                            with st.spinner("Training on approved sample..."):
+                                final_result = adapt_model(
+                                    model,
+                                    p_images[i],
+                                    requested_label
+                                )
+
+                            remove_pending(i)
+
+                            st.session_state["adapted_result"] = final_result
+                            st.session_state["last_image_bytes"] = None
+
+                            st.toast(
+                                "Approved & model updated",
+                                icon="✅"
+                            )
+                            st.rerun()
+
+                    with c2:
+                        if st.button(
+                            "❌ Reject",
+                            key=f"reject_{i}",
+                            use_container_width=True
+                        ):
+
+                            remove_pending(i)
+                            st.toast("Submission rejected", icon="🗑️")
+                            st.rerun()
+
+    else:
+        st.caption(
+            "Enter password to view and approve pending labels."
+        )
 
 
 # ============================================================
@@ -1571,7 +1787,6 @@ if uploaded_file is not None:
         </div>
         """)
 
-        # শুধু progress bar টা সরানো হয়েছে, Confidence score লেখাটা রাখা হয়েছে
         st.html(
             f"<div style='color:#8FA5C1; font-size:12px; font-weight:800; line-height:1.8; margin-top:6px;'>Confidence score: {result['confidence']:.1%}</div>"
         )
@@ -1616,7 +1831,7 @@ if uploaded_file is not None:
                 with {result["confidence"]:.1%} confidence.
 
                 If this prediction is incorrect,
-                you can submit the verified label below.
+                you can submit the verified label for admin approval.
 
             </div>
             """)
@@ -1630,28 +1845,20 @@ if uploaded_file is not None:
                 )
 
                 if st.button(
-                    "Submit Correction",
+                    "Submit for Admin Approval",
                     type="primary",
                     key="submit_correction_btn",
                     use_container_width=True
                 ):
 
-                    with st.spinner(
-                        "Updating model and predicting again..."
-                    ):
-
-                        final_result = adapt_model(
-                            model,
-                            image_array,
-                            correction
-                        )
-
-                    st.session_state["adapted_result"] = final_result
+                    add_pending(image_array, correction, result)
 
                     st.toast(
-                        "Model updated successfully",
-                        icon="✅"
+                        "Submitted for admin approval",
+                        icon="📩"
                     )
+
+                    st.session_state["pending_submitted"] = True
 
                     st.rerun()
 
@@ -1675,7 +1882,7 @@ if uploaded_file is not None:
                 <strong>{CONFIDENCE_THRESHOLD:.0%}</strong>
                 threshold.
 
-                Please provide the verified label.
+                Please provide the verified label for admin approval.
 
             </div>
             """)
@@ -1687,42 +1894,52 @@ if uploaded_file is not None:
             )
 
             if st.button(
-                "Submit Label & Re-analyze",
+                "Submit Label for Admin Approval",
                 type="primary",
                 key="submit_low_btn",
                 use_container_width=True
             ):
 
-                with st.spinner(
-                    "Updating model and predicting again..."
-                ):
-
-                    final_result = adapt_model(
-                        model,
-                        image_array,
-                        verified_label
-                    )
-
-                st.session_state["adapted_result"] = final_result
+                add_pending(image_array, verified_label, result)
 
                 st.toast(
-                    "Model updated successfully",
-                    icon="✅"
+                    "Submitted for admin approval",
+                    icon="📩"
                 )
+
+                st.session_state["pending_submitted"] = True
 
                 st.rerun()
 
 
         # ====================================================
-        # UPDATED PREDICTION
+        # PENDING APPROVAL NOTICE
+        # ====================================================
+
+        if st.session_state.get("pending_submitted"):
+
+            st.html("""
+            <div class="status-pending">
+
+                <div class="status-heading">
+                    📩 Submitted for Admin Approval
+                </div>
+
+                Your verified label has been sent to the admin.
+                The model will only update after an admin
+                approves this submission.
+
+            </div>
+            """)
+
+
+        # ====================================================
+        # UPDATED PREDICTION (after admin approval)
         # ====================================================
 
         adapted_result = st.session_state.get("adapted_result")
 
-        if (
-            adapted_result is not None
-            and st.session_state.get("last_image_bytes") == image_bytes
-        ):
+        if adapted_result is not None:
 
             st.divider()
 
@@ -1733,7 +1950,7 @@ if uploaded_file is not None:
             </div>
 
             <div class="section-description">
-                Prediction after incorporating the submitted label.
+                Prediction after admin-approved adaptive learning.
             </div>
             """)
 
@@ -1759,7 +1976,6 @@ if uploaded_file is not None:
             </div>
             """)
 
-            # শুধু progress bar টা সরানো হয়েছে, Updated confidence লেখাটা রাখা হয়েছে
             st.html(
                 f"<div style='color:#8FA5C1; font-size:12px; font-weight:800; line-height:1.8; margin-top:6px;'>Updated confidence: {adapted_result['confidence']:.1%}</div>"
             )
