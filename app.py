@@ -28,7 +28,7 @@ CONFIDENCE_THRESHOLD = 0.80
 BASE_WEIGHTS = "AdaBriXNet_base.weights.h5"
 ADAPTED_WEIGHTS = "AdaBriXNet_adapted.weights.h5"
 FEEDBACK_FILE = "feedback_replay.npz"
-PENDING_FILE = "pending_feedback.npz"
+PENDING_FILE = "pending_review.npz"
 
 LEARNING_RATE = 1e-5
 AUGMENTED_COPIES = 8
@@ -38,16 +38,23 @@ PENDING_LIMIT = 200
 
 
 # ============================================================
-# ADMIN AUTHENTICATION
+# ADMIN AUTHENTICATION (NO DEMO PASSWORD)
 # ============================================================
 
 def get_admin_password():
     try:
         if "ADMIN_PASSWORD" in st.secrets:
-            return str(st.secrets["ADMIN_PASSWORD"])
+            val = str(st.secrets["ADMIN_PASSWORD"]).strip()
+            if val:
+                return val
     except Exception:
         pass
-    return os.environ.get("ADMIN_PASSWORD", "admin123")
+
+    env_val = os.environ.get("ADMIN_PASSWORD", "").strip()
+    if env_val:
+        return env_val
+
+    return None
 
 
 # ============================================================
@@ -88,17 +95,14 @@ def load_model():
     model = build_adabrixnet()
 
     if os.path.exists(ADAPTED_WEIGHTS):
-
         model.load_weights(ADAPTED_WEIGHTS)
         name = "Adapted"
 
     elif os.path.exists(BASE_WEIGHTS):
-
         model.load_weights(BASE_WEIGHTS)
         name = "Base"
 
     else:
-
         raise FileNotFoundError(
             f"Cannot find {BASE_WEIGHTS} or {ADAPTED_WEIGHTS}. "
             "Put at least one weight file beside app.py."
@@ -113,16 +117,10 @@ def load_model():
 
 def preprocess_image(image_bytes):
 
-    image = Image.open(
-        io.BytesIO(image_bytes)
-    ).convert("RGB")
-
+    image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     image = image.resize(IMG_SIZE)
 
-    array = np.asarray(
-        image,
-        dtype=np.float32
-    ) / 255.0
+    array = np.asarray(image, dtype=np.float32) / 255.0
 
     return image, array
 
@@ -140,9 +138,7 @@ def predict_image(model, image_array):
         ).ravel()[0]
     )
 
-    predicted_index = (
-        1 if probability_stroke >= 0.5 else 0
-    )
+    predicted_index = 1 if probability_stroke >= 0.5 else 0
 
     confidence = (
         probability_stroke
@@ -165,12 +161,8 @@ def predict_image(model, image_array):
 def load_feedback():
 
     if not os.path.exists(FEEDBACK_FILE):
-
         return (
-            np.empty(
-                (0, 256, 256, 3),
-                dtype=np.float32
-            ),
+            np.empty((0, 256, 256, 3), dtype=np.float32),
             np.empty((0,), dtype=np.float32)
         )
 
@@ -192,13 +184,12 @@ def save_feedback(images, labels):
 
 
 # ============================================================
-# PENDING ADMIN APPROVAL STORAGE
+# PENDING ADMIN REVIEW STORAGE
 # ============================================================
 
 def load_pending():
 
     if not os.path.exists(PENDING_FILE):
-
         return (
             np.empty((0, 256, 256, 3), dtype=np.float32),
             np.empty((0,), dtype=np.float32),
@@ -247,12 +238,12 @@ def add_pending(image_array, true_label, result):
         [old_confs, np.array([result["confidence"]], dtype=np.float32)], axis=0
     )
 
-    all_images = all_images[-PENDING_LIMIT:]
-    all_labels = all_labels[-PENDING_LIMIT:]
-    all_preds = all_preds[-PENDING_LIMIT:]
-    all_confs = all_confs[-PENDING_LIMIT:]
-
-    save_pending(all_images, all_labels, all_preds, all_confs)
+    save_pending(
+        all_images[-PENDING_LIMIT:],
+        all_labels[-PENDING_LIMIT:],
+        all_preds[-PENDING_LIMIT:],
+        all_confs[-PENDING_LIMIT:]
+    )
 
 
 def remove_pending(index):
@@ -292,40 +283,22 @@ def adapt_model(model, image_array, true_label):
         ] + [image_array]
     )
 
-    new_labels = np.full(
-        len(new_images),
-        y_index,
-        dtype=np.float32
-    )
+    new_labels = np.full(len(new_images), y_index, dtype=np.float32)
 
     if len(old_images) > REPLAY_LIMIT:
-
         selected = np.random.choice(
-            len(old_images),
-            REPLAY_LIMIT,
-            replace=False
+            len(old_images), REPLAY_LIMIT, replace=False
         )
-
         replay_images = old_images[selected]
         replay_labels = old_labels[selected]
-
     else:
-
         replay_images = old_images
         replay_labels = old_labels
 
-    train_x = np.concatenate(
-        [new_images, replay_images],
-        axis=0
-    )
-
-    train_y = np.concatenate(
-        [new_labels, replay_labels],
-        axis=0
-    )
+    train_x = np.concatenate([new_images, replay_images], axis=0)
+    train_y = np.concatenate([new_labels, replay_labels], axis=0)
 
     for layer in model.layers:
-
         if isinstance(layer, BatchNormalization):
             layer.trainable = False
 
@@ -335,8 +308,7 @@ def adapt_model(model, image_array, true_label):
         metrics=["accuracy"]
     )
 
-    for round_number in range(1, MAX_TRAINING_ROUNDS + 1):
-
+    for _ in range(1, MAX_TRAINING_ROUNDS + 1):
         model.fit(
             train_x,
             train_y,
@@ -354,24 +326,12 @@ def adapt_model(model, image_array, true_label):
         ):
             break
 
-    all_images = np.concatenate(
-        [old_images, image_array[None, ...]],
-        axis=0
-    )
-
+    all_images = np.concatenate([old_images, image_array[None, ...]], axis=0)
     all_labels = np.concatenate(
-        [
-            old_labels,
-            np.array([y_index], dtype=np.float32)
-        ],
-        axis=0
+        [old_labels, np.array([y_index], dtype=np.float32)], axis=0
     )
 
-    all_images = all_images[-500:]
-    all_labels = all_labels[-500:]
-
-    save_feedback(all_images, all_labels)
-
+    save_feedback(all_images[-500:], all_labels[-500:])
     model.save_weights(ADAPTED_WEIGHTS)
 
     return predict_image(model, image_array)
@@ -400,45 +360,26 @@ st.html("""
 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap'
 );
 
-
 :root {
     --primary: #4B9BEF;
     --primary-dark: #2563EB;
     --primary-light: #75C0FF;
-
     --heading: #F0F6FF;
     --body: #C5D6EB;
     --muted: #8299B8;
-
     --border: #1B3558;
     --surface: #0F2138;
 }
 
 .stApp {
     background:
-        radial-gradient(
-            ellipse at 10% 0%,
-            rgba(75, 155, 239, 0.16),
-            transparent 40%
-        ),
-        radial-gradient(
-            ellipse at 100% 30%,
-            rgba(37, 99, 235, 0.14),
-            transparent 40%
-        ),
-        linear-gradient(
-            180deg,
-            #060E1C 0%,
-            #0A1A32 50%,
-            #060E1C 100%
-        );
-
+        radial-gradient(ellipse at 10% 0%, rgba(75, 155, 239, 0.16), transparent 40%),
+        radial-gradient(ellipse at 100% 30%, rgba(37, 99, 235, 0.14), transparent 40%),
+        linear-gradient(180deg, #060E1C 0%, #0A1A32 50%, #060E1C 100%);
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-html,
-body,
-[class*="css"] {
+html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
@@ -447,8 +388,7 @@ body,
     padding: 2.5rem 2rem 3.5rem;
 }
 
-#MainMenu,
-footer {
+#MainMenu, footer {
     visibility: hidden;
 }
 
@@ -490,16 +430,12 @@ header[data-testid="stHeader"] {
     line-height: 1.8 !important;
 }
 
-
-/* ==========================================================
-   BRAND HEADER
-========================================================== */
-
+/* BRAND HEADER */
 .brand-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 46px;
+    margin-bottom: 40px;
 }
 
 .brand-left {
@@ -512,25 +448,14 @@ header[data-testid="stHeader"] {
     width: 55px;
     height: 55px;
     min-width: 55px;
-
     border-radius: 17px;
-
-    background: linear-gradient(
-        135deg,
-        #1E4D9C,
-        #2F7FE8,
-        #5EB6FA
-    );
-
+    background: linear-gradient(135deg, #1E4D9C, #2F7FE8, #5EB6FA);
     display: flex;
     align-items: center;
     justify-content: center;
-
     color: white;
     font-size: 28px;
-
-    box-shadow:
-        0 8px 24px rgba(75, 155, 239, 0.35);
+    box-shadow: 0 8px 24px rgba(75, 155, 239, 0.35);
 }
 
 .brand-name {
@@ -538,14 +463,7 @@ header[data-testid="stHeader"] {
     font-size: 24px;
     font-weight: 800;
     letter-spacing: -0.7px;
-
-    background: linear-gradient(
-        90deg,
-        #4B9BEF,
-        #75C0FF,
-        #A8DCFF
-    );
-
+    background: linear-gradient(90deg, #4B9BEF, #75C0FF, #A8DCFF);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -559,11 +477,7 @@ header[data-testid="stHeader"] {
     margin-top: 5px;
 }
 
-
-/* ==========================================================
-   HEADER NAV BUTTON
-========================================================== */
-
+/* NAV BUTTON */
 .stButton > button[kind="secondary"] {
     background: rgba(75, 155, 239, 0.12) !important;
     color: #75C0FF !important;
@@ -580,11 +494,7 @@ header[data-testid="stHeader"] {
     border-color: #4B9BEF !important;
 }
 
-
-/* ==========================================================
-   HERO SECTION
-========================================================== */
-
+/* HERO */
 .hero {
     padding: 12px 0 38px;
 }
@@ -610,12 +520,7 @@ header[data-testid="stHeader"] {
 }
 
 .hero-gradient {
-    background: linear-gradient(
-        100deg,
-        #4B9BEF 0%,
-        #75C0FF 45%,
-        #A8DCFF 100%
-    );
+    background: linear-gradient(100deg, #4B9BEF 0%, #75C0FF 45%, #A8DCFF 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -629,11 +534,7 @@ header[data-testid="stHeader"] {
     margin: 0 !important;
 }
 
-
-/* ==========================================================
-   SECTION HEADINGS
-========================================================== */
-
+/* SECTION HEADINGS */
 .section-heading {
     font-family: 'Outfit', sans-serif;
     color: #F0F6FF;
@@ -667,11 +568,7 @@ header[data-testid="stHeader"] {
     vertical-align: middle;
 }
 
-
-/* ==========================================================
-   UPLOAD CARD
-========================================================== */
-
+/* UPLOAD CARD */
 .upload-card {
     background: linear-gradient(145deg, #0F2138, #0C1B30);
     border: 1px solid #1B3558;
@@ -699,11 +596,7 @@ header[data-testid="stHeader"] {
     margin: 0 !important;
 }
 
-
-/* ==========================================================
-   FILE UPLOADER
-========================================================== */
-
+/* FILE UPLOADER */
 [data-testid="stFileUploader"] {
     background: rgba(15, 33, 56, 0.6);
     border: 1.5px dashed #2D5182;
@@ -755,11 +648,7 @@ header[data-testid="stHeader"] {
     color: #C5D6EB !important;
 }
 
-
-/* ==========================================================
-   IMAGE PREVIEW
-========================================================== */
-
+/* IMAGE PREVIEW */
 [data-testid="stImage"] {
     background: #0F2138;
     padding: 10px;
@@ -780,11 +669,7 @@ header[data-testid="stHeader"] {
     padding-top: 9px;
 }
 
-
-/* ==========================================================
-   BUTTONS
-========================================================== */
-
+/* BUTTONS */
 .stButton > button {
     min-height: 49px;
     border-radius: 12px;
@@ -814,11 +699,7 @@ header[data-testid="stHeader"] {
     font-weight: 800 !important;
 }
 
-
-/* ==========================================================
-   RESULT CARD
-========================================================== */
-
+/* RESULT CARD */
 .result-card {
     position: relative;
     overflow: hidden;
@@ -876,11 +757,7 @@ header[data-testid="stHeader"] {
     line-height: 1.4;
 }
 
-
-/* ==========================================================
-   METRICS
-========================================================== */
-
+/* METRICS */
 [data-testid="stMetric"] {
     background: #0F2138;
     border: 1px solid #1B3558;
@@ -902,11 +779,7 @@ header[data-testid="stHeader"] {
     font-weight: 800 !important;
 }
 
-
-/* ==========================================================
-   STATUS MESSAGES
-========================================================== */
-
+/* STATUS */
 .status-good {
     background: linear-gradient(110deg, rgba(37, 99, 235, 0.15), rgba(75, 155, 239, 0.06));
     border: 1px solid rgba(75, 155, 239, 0.3);
@@ -962,11 +835,7 @@ header[data-testid="stHeader"] {
     font-weight: 800;
 }
 
-
-/* ==========================================================
-   ADMIN CARD & INPUT
-========================================================== */
-
+/* ADMIN CARD */
 .admin-login-card {
     background: linear-gradient(135deg, #0F2138 0%, #122A47 100%);
     border: 1px solid #1B3558;
@@ -984,11 +853,7 @@ header[data-testid="stHeader"] {
     margin-bottom: 16px;
 }
 
-
-/* ==========================================================
-   SELECTBOX
-========================================================== */
-
+/* SELECTBOX */
 .stSelectbox {
     margin-top: 10px;
     margin-bottom: 14px;
@@ -1027,11 +892,7 @@ header[data-testid="stHeader"] {
     background: #1B3558 !important;
 }
 
-
-/* ==========================================================
-   TEXT INPUT
-========================================================== */
-
+/* TEXT INPUT */
 .stTextInput label {
     color: #D3E2F5 !important;
     font-weight: 800 !important;
@@ -1045,11 +906,7 @@ header[data-testid="stHeader"] {
     border-radius: 11px !important;
 }
 
-
-/* ==========================================================
-   EXPANDER
-========================================================== */
-
+/* EXPANDER */
 [data-testid="stExpander"] {
     background: #0F2138;
     border: 1px solid #1B3558;
@@ -1077,11 +934,6 @@ header[data-testid="stHeader"] {
     line-height: 1.9 !important;
 }
 
-
-/* ==========================================================
-   DIVIDER AND VERTICAL SPACING
-========================================================== */
-
 hr {
     border-color: #1B3558 !important;
     margin-top: 31px !important;
@@ -1092,11 +944,7 @@ hr {
     gap: 0.85rem;
 }
 
-
-/* ==========================================================
-   TOASTS + SPINNER
-========================================================== */
-
+/* TOASTS + SPINNER */
 [data-testid="stToast"] {
     background: #122A47 !important;
     color: #EAF2FB !important;
@@ -1115,11 +963,7 @@ hr {
     color: inherit !important;
 }
 
-
-/* ==========================================================
-   FOOTER
-========================================================== */
-
+/* FOOTER */
 .footer {
     text-align: center;
     padding: 30px 10px 8px;
@@ -1163,7 +1007,7 @@ if "admin_authenticated" not in st.session_state:
 
 
 # ============================================================
-# TOP HEADER + NAVIGATION BUTTON
+# TOP HEADER + NAVIGATION
 # ============================================================
 
 head_left, head_right = st.columns([3, 1], vertical_alignment="center")
@@ -1181,7 +1025,7 @@ with head_left:
 
 with head_right:
     if st.session_state["page"] == "home":
-        if st.button("🔐 Admin", key="go_admin_btn", use_container_width=True):
+        if st.button("🔐 Admin Review", key="go_admin_btn", use_container_width=True):
             st.session_state["page"] = "admin"
             st.rerun()
     else:
@@ -1191,38 +1035,53 @@ with head_right:
 
 
 # ============================================================
-# PAGE 1: ADMIN LOGIN & APPROVAL PAGE
+# PAGE 1: ADMIN REVIEW LOGIN & DASHBOARD
 # ============================================================
 
 if st.session_state["page"] == "admin":
+
+    admin_password = get_admin_password()
 
     if not st.session_state["admin_authenticated"]:
 
         st.html("""
         <div class="section-heading" style="margin-top: 10px;">
             <span class="section-number">🔐</span>
-            Admin Login
+            Admin Review Login
         </div>
         <div class="section-description">
-            Only administrators can approve or reject feedback labels for model adaptation.
+            Only administrators can review user-submitted labels before model adaptation.
         </div>
         """)
 
         st.html('<div class="admin-login-card">')
-        admin_pw = st.text_input(
-            "Enter Admin Password",
-            type="password",
-            key="admin_pw_field",
-            placeholder="Enter password..."
-        )
 
-        if st.button("Login to Admin Panel", type="primary", key="admin_login_btn", use_container_width=True):
-            if admin_pw == get_admin_password():
-                st.session_state["admin_authenticated"] = True
-                st.toast("Admin logged in successfully", icon="🔓")
-                st.rerun()
-            else:
-                st.error("❌ Incorrect password. Please try again.")
+        if admin_password is None:
+            st.warning(
+                "Admin password is not configured. Set `ADMIN_PASSWORD` "
+                "in Streamlit Secrets or environment variables first."
+            )
+        else:
+            admin_pw = st.text_input(
+                "Enter Admin Password",
+                type="password",
+                key="admin_pw_field",
+                placeholder="Enter password..."
+            )
+
+            if st.button(
+                "Login to Admin Review",
+                type="primary",
+                key="admin_login_btn",
+                use_container_width=True
+            ):
+                if admin_pw == admin_password:
+                    st.session_state["admin_authenticated"] = True
+                    st.toast("Admin logged in successfully", icon="🔓")
+                    st.rerun()
+                else:
+                    st.error("❌ Incorrect password. Please try again.")
+
         st.html('</div>')
 
     else:
@@ -1231,29 +1090,31 @@ if st.session_state["page"] == "admin":
         f_images, _ = load_feedback()
 
         top_c1, top_c2 = st.columns([3, 1], vertical_alignment="center")
+
         with top_c1:
             st.html("""
             <div class="section-heading">
                 <span class="section-number">🛡️</span>
-                Admin Approval Dashboard
+                Admin Review Dashboard
             </div>
             <div class="section-description">
-                Review pending user labels. Model training happens only when you click Approve.
+                Review pending user labels. Model training runs only after admin approval.
             </div>
             """)
+
         with top_c2:
             if st.button("Logout", key="admin_logout_btn", use_container_width=True):
                 st.session_state["admin_authenticated"] = False
                 st.rerun()
 
         m1, m2 = st.columns(2)
-        m1.metric("Pending Submissions", len(p_images))
+        m1.metric("Pending for Review", len(p_images))
         m2.metric("Approved Feedback Images", len(f_images))
 
         st.divider()
 
         if len(p_images) == 0:
-            st.info("✅ No pending submissions right now.")
+            st.info("✅ No pending submissions for review right now.")
         else:
             for i in range(len(p_images) - 1, -1, -1):
 
@@ -1266,15 +1127,20 @@ if st.session_state["page"] == "admin":
                 c_img, c_info = st.columns([1, 2], gap="medium")
 
                 with c_img:
-                    st.image(p_images[i], caption=f"Pending #{i + 1}", width=180)
+                    st.image(p_images[i], caption=f"Review #{i + 1}", width=180)
 
                 with c_info:
-                    st.markdown(f"**Previous Model Prediction:** `{prev_pred_label}` ({prev_conf:.1%})")
-                    st.markdown(f"**User Requested Label:** `{requested_label}`")
+                    st.markdown(
+                        f"**Previous Model Prediction:** `{prev_pred_label}` ({prev_conf:.1%})"
+                    )
+                    st.markdown(
+                        f"**Submitted Label:** `{requested_label}`"
+                    )
 
                     st.write("")
 
                     btn1, btn2 = st.columns(2)
+
                     with btn1:
                         if st.button(
                             "✅ Approve & Train",
@@ -1283,13 +1149,9 @@ if st.session_state["page"] == "admin":
                             use_container_width=True
                         ):
                             with st.spinner("Training model on approved sample..."):
-                                adapted = adapt_model(
-                                    model,
-                                    p_images[i],
-                                    requested_label
-                                )
+                                adapt_model(model, p_images[i], requested_label)
                             remove_pending(i)
-                            st.toast("Approved & model updated!", icon="✅")
+                            st.toast("Reviewed, approved & model updated", icon="✅")
                             st.rerun()
 
                     with btn2:
@@ -1456,7 +1318,7 @@ else:
                     <div class="status-heading">✓ Confident Prediction</div>
                     The model predicted <strong>{result["label"]}</strong>
                     with {result["confidence"]:.1%} confidence.
-                    If this prediction is incorrect, you can submit the verified label for admin approval.
+                    If this prediction is incorrect, submit the verified label for admin review.
                 </div>
                 """)
 
@@ -1468,14 +1330,14 @@ else:
                     )
 
                     if st.button(
-                        "Submit for Admin Approval",
+                        "Submit for Admin Review",
                         type="primary",
                         key="submit_correction_btn",
                         use_container_width=True
                     ):
                         add_pending(image_array, correction, result)
                         st.session_state["pending_submitted"] = True
-                        st.toast("Submitted for admin approval", icon="📩")
+                        st.toast("Submitted for admin review", icon="📩")
                         st.rerun()
 
             else:
@@ -1485,7 +1347,7 @@ else:
                     <div class="status-heading">⚠ Low Confidence Prediction</div>
                     The model confidence is <strong>{result["confidence"]:.1%}</strong>,
                     which is below the required <strong>{CONFIDENCE_THRESHOLD:.0%}</strong> threshold.
-                    Please provide the verified label for admin approval.
+                    Please provide the verified label for admin review.
                 </div>
                 """)
 
@@ -1496,22 +1358,22 @@ else:
                 )
 
                 if st.button(
-                    "Submit Label for Admin Approval",
+                    "Submit Label for Admin Review",
                     type="primary",
                     key="submit_low_btn",
                     use_container_width=True
                 ):
                     add_pending(image_array, verified_label, result)
                     st.session_state["pending_submitted"] = True
-                    st.toast("Submitted for admin approval", icon="📩")
+                    st.toast("Submitted for admin review", icon="📩")
                     st.rerun()
 
             if st.session_state.get("pending_submitted"):
                 st.html("""
                 <div class="status-pending">
-                    <div class="status-heading">📩 Submitted for Admin Approval</div>
-                    Your verified label has been sent to the administrator.
-                    The model will only train after an admin approves this submission.
+                    <div class="status-heading">📩 Submitted for Admin Review</div>
+                    Your verified label has been sent for admin review.
+                    The model will only be trained after the administrator approves it.
                 </div>
                 """)
 
