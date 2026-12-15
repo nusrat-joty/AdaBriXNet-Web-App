@@ -269,7 +269,7 @@ def remove_pending(index):
 
 
 # ============================================================
-# ADAPTIVE LEARNING (ONLY CALLED AFTER ADMIN APPROVAL)
+# ADAPTIVE LEARNING (ONLY AFTER ADMIN APPROVAL)
 # ============================================================
 
 def adapt_model(model, image_array, true_label):
@@ -401,10 +401,6 @@ st.html("""
 );
 
 
-/* ==========================================================
-   GLOBAL STYLING
-========================================================== */
-
 :root {
     --primary: #4B9BEF;
     --primary-dark: #2563EB;
@@ -451,11 +447,6 @@ body,
     padding: 2.5rem 2rem 3.5rem;
 }
 
-
-/* ==========================================================
-   HIDE STREAMLIT ELEMENTS
-========================================================== */
-
 #MainMenu,
 footer {
     visibility: hidden;
@@ -464,11 +455,6 @@ footer {
 header[data-testid="stHeader"] {
     background: transparent;
 }
-
-
-/* ==========================================================
-   GLOBAL TEXT VISIBILITY
-========================================================== */
 
 .stApp p {
     color: var(--body) !important;
@@ -573,18 +559,25 @@ header[data-testid="stHeader"] {
     margin-top: 5px;
 }
 
-.brand-tag {
-    background: rgba(75, 155, 239, 0.15);
-    color: #75C0FF;
 
-    border: 1px solid rgba(75, 155, 239, 0.3);
+/* ==========================================================
+   HEADER NAV BUTTON
+========================================================== */
 
-    padding: 9px 15px;
-    border-radius: 30px;
+.stButton > button[kind="secondary"] {
+    background: rgba(75, 155, 239, 0.12) !important;
+    color: #75C0FF !important;
+    border: 1px solid rgba(75, 155, 239, 0.35) !important;
+    border-radius: 30px !important;
+    min-height: 40px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    padding: 0.4rem 1rem !important;
+}
 
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
+.stButton > button[kind="secondary"]:hover {
+    background: rgba(75, 155, 239, 0.22) !important;
+    border-color: #4B9BEF !important;
 }
 
 
@@ -598,30 +591,21 @@ header[data-testid="stHeader"] {
 
 .hero-eyebrow {
     display: inline-block;
-
     color: #75C0FF;
-
     font-size: 11px;
     font-weight: 800;
-
     letter-spacing: 2px;
     text-transform: uppercase;
-
     margin-bottom: 17px;
 }
 
 .hero-title {
     font-family: 'Outfit', sans-serif;
-
     font-size: clamp(38px, 6vw, 55px);
-
     font-weight: 900;
     line-height: 1.16;
-
     letter-spacing: -2px;
-
     color: #F0F6FF;
-
     margin: 0 0 19px 0;
 }
 
@@ -632,21 +616,16 @@ header[data-testid="stHeader"] {
         #75C0FF 45%,
         #A8DCFF 100%
     );
-
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
 .hero-description {
     color: #C5D6EB !important;
-
     font-size: 15px !important;
     font-weight: 600 !important;
-
     line-height: 2 !important;
-
     max-width: 650px;
-
     margin: 0 !important;
 }
 
@@ -657,52 +636,33 @@ header[data-testid="stHeader"] {
 
 .section-heading {
     font-family: 'Outfit', sans-serif;
-
     color: #F0F6FF;
-
     font-size: 22px;
     font-weight: 800;
-
     letter-spacing: -0.5px;
-
     line-height: 1.4;
-
     margin-bottom: 9px;
 }
 
 .section-description {
     color: #8299B8 !important;
-
     font-size: 13px !important;
     font-weight: 600 !important;
-
     line-height: 1.9 !important;
-
     margin: 0 0 21px 0 !important;
 }
 
 .section-number {
     display: inline-flex;
-
     width: 31px;
     height: 31px;
-
     align-items: center;
     justify-content: center;
-
     border-radius: 10px;
-
     color: white;
-
     font-size: 12px;
     font-weight: 800;
-
-    background: linear-gradient(
-        135deg,
-        #2563EB,
-        #4B9BEF
-    );
-
+    background: linear-gradient(135deg, #2563EB, #4B9BEF);
     margin-right: 10px;
     vertical-align: middle;
 }
@@ -713,47 +673,29 @@ header[data-testid="stHeader"] {
 ========================================================== */
 
 .upload-card {
-    background: linear-gradient(
-        145deg,
-        #0F2138,
-        #0C1B30
-    );
-
+    background: linear-gradient(145deg, #0F2138, #0C1B30);
     border: 1px solid #1B3558;
-
     border-radius: 19px;
-
     padding: 25px;
-
-    box-shadow:
-        0 8px 28px rgba(0, 0, 0, 0.4);
-
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
     margin-bottom: 17px;
 }
 
 .upload-title {
     font-family: 'Outfit', sans-serif;
-
     font-size: 21px;
     font-weight: 800;
-
     color: #F0F6FF !important;
-
     letter-spacing: -0.4px;
-
     line-height: 1.4;
-
     margin-bottom: 9px;
 }
 
 .upload-subtitle {
     color: #8299B8 !important;
-
     font-size: 13px !important;
     font-weight: 600 !important;
-
     line-height: 1.9 !important;
-
     margin: 0 !important;
 }
 
@@ -764,13 +706,9 @@ header[data-testid="stHeader"] {
 
 [data-testid="stFileUploader"] {
     background: rgba(15, 33, 56, 0.6);
-
     border: 1.5px dashed #2D5182;
-
     border-radius: 15px;
-
     padding: 15px;
-
     transition: all .25s ease;
 }
 
@@ -824,15 +762,10 @@ header[data-testid="stHeader"] {
 
 [data-testid="stImage"] {
     background: #0F2138;
-
     padding: 10px;
-
     border-radius: 17px;
-
     border: 1px solid #1B3558;
-
-    box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
 [data-testid="stImage"] img {
@@ -841,12 +774,9 @@ header[data-testid="stHeader"] {
 
 [data-testid="stImage"] figcaption {
     color: #8FA5C1 !important;
-
     font-size: 12px !important;
     font-weight: 800 !important;
-
     line-height: 1.7 !important;
-
     padding-top: 9px;
 }
 
@@ -857,57 +787,26 @@ header[data-testid="stHeader"] {
 
 .stButton > button {
     min-height: 49px;
-
     border-radius: 12px;
-
     font-family: 'Plus Jakarta Sans', sans-serif;
-
     font-size: 13px;
     font-weight: 800;
-
     letter-spacing: 0.2px;
-
     transition: all .25s ease;
 }
 
 .stButton > button[kind="primary"] {
-    background: linear-gradient(
-        100deg,
-        #2563EB,
-        #4B9BEF,
-        #75C0FF
-    );
-
+    background: linear-gradient(100deg, #2563EB, #4B9BEF, #75C0FF);
     color: #FFFFFF !important;
-
     border: none;
-
-    box-shadow:
-        0 7px 20px rgba(75, 155, 239, 0.35);
+    box-shadow: 0 7px 20px rgba(75, 155, 239, 0.35);
 }
 
 .stButton > button[kind="primary"]:hover {
-    background: linear-gradient(
-        100deg,
-        #1D4FD8,
-        #3B82F6,
-        #5EB6FA
-    );
-
+    background: linear-gradient(100deg, #1D4FD8, #3B82F6, #5EB6FA);
     border: none;
-
     transform: translateY(-2px);
-
-    box-shadow:
-        0 10px 26px rgba(75, 155, 239, 0.5);
-}
-
-.stButton > button[kind="secondary"] {
-    background: #0F2138;
-
-    color: #75C0FF !important;
-
-    border: 1px solid #2D5182;
+    box-shadow: 0 10px 26px rgba(75, 155, 239, 0.5);
 }
 
 .stButton > button p {
@@ -922,98 +821,58 @@ header[data-testid="stHeader"] {
 
 .result-card {
     position: relative;
-
     overflow: hidden;
-
-    background: linear-gradient(
-        135deg,
-        #0F2138 0%,
-        #122A47 100%
-    );
-
+    background: linear-gradient(135deg, #0F2138 0%, #122A47 100%);
     border: 1px solid #1B3558;
-
     border-radius: 19px;
-
     padding: 28px;
-
-    box-shadow:
-        0 9px 28px rgba(0, 0, 0, 0.45);
-
+    box-shadow: 0 9px 28px rgba(0, 0, 0, 0.45);
     margin: 15px 0 19px;
 }
 
 .result-card:before {
     content: "";
-
     position: absolute;
-
     top: 0;
     left: 0;
-
     height: 4px;
     width: 100%;
-
-    background: linear-gradient(
-        90deg,
-        #2563EB,
-        #4B9BEF,
-        #75C0FF
-    );
+    background: linear-gradient(90deg, #2563EB, #4B9BEF, #75C0FF);
 }
 
 .result-eyebrow {
     color: #8FA5C1 !important;
-
     font-size: 11px;
     font-weight: 800;
-
     letter-spacing: 2px;
-
     margin-bottom: 12px;
 }
 
 .result-title {
     font-family: 'Outfit', sans-serif;
-
     font-size: 39px;
     font-weight: 900;
-
     letter-spacing: -1.2px;
-
     line-height: 1.3;
-
-    background: linear-gradient(
-        100deg,
-        #4B9BEF,
-        #75C0FF,
-        #A8DCFF
-    );
-
+    background: linear-gradient(100deg, #4B9BEF, #75C0FF, #A8DCFF);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
 .result-confidence-label {
     color: #8FA5C1 !important;
-
     font-size: 11px;
     font-weight: 800;
-
     letter-spacing: 1.4px;
-
     margin-top: 21px;
     margin-bottom: 7px;
 }
 
 .result-confidence {
     font-family: 'Outfit', sans-serif;
-
     font-size: 31px;
     font-weight: 900;
-
     color: #75C0FF;
-
     line-height: 1.4;
 }
 
@@ -1024,31 +883,22 @@ header[data-testid="stHeader"] {
 
 [data-testid="stMetric"] {
     background: #0F2138;
-
     border: 1px solid #1B3558;
-
     border-radius: 14px;
-
     padding: 17px;
-
-    box-shadow:
-        0 4px 15px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
 [data-testid="stMetricLabel"] {
     color: #8FA5C1 !important;
-
     font-size: 12px !important;
     font-weight: 800 !important;
-
     line-height: 1.7 !important;
 }
 
 [data-testid="stMetricValue"] {
     color: #75C0FF !important;
-
     font-family: 'Outfit', sans-serif !important;
-
     font-weight: 800 !important;
 }
 
@@ -1058,88 +908,50 @@ header[data-testid="stHeader"] {
 ========================================================== */
 
 .status-good {
-    background: linear-gradient(
-        110deg,
-        rgba(37, 99, 235, 0.15),
-        rgba(75, 155, 239, 0.06)
-    );
-
+    background: linear-gradient(110deg, rgba(37, 99, 235, 0.15), rgba(75, 155, 239, 0.06));
     border: 1px solid rgba(75, 155, 239, 0.3);
-
     border-left: 4px solid #4B9BEF;
-
     border-radius: 13px;
-
     padding: 20px;
-
     color: #C5D6EB !important;
-
     font-size: 13px !important;
     line-height: 2 !important;
     font-weight: 600 !important;
-
     margin: 19px 0;
 }
 
 .status-warning {
-    background: linear-gradient(
-        110deg,
-        rgba(227, 163, 51, 0.15),
-        rgba(227, 163, 51, 0.05)
-    );
-
+    background: linear-gradient(110deg, rgba(227, 163, 51, 0.15), rgba(227, 163, 51, 0.05));
     border: 1px solid rgba(227, 163, 51, 0.3);
-
     border-left: 4px solid #E3A333;
-
     border-radius: 13px;
-
     padding: 20px;
-
     color: #F0DFC4 !important;
-
     font-size: 13px !important;
     line-height: 2 !important;
     font-weight: 600 !important;
-
     margin: 19px 0;
 }
 
 .status-pending {
-    background: linear-gradient(
-        110deg,
-        rgba(139, 92, 246, 0.15),
-        rgba(139, 92, 246, 0.05)
-    );
-
-    border: 1px solid rgba(139, 92, 246, 0.35);
-
+    background: linear-gradient(110deg, rgba(139, 92, 246, 0.18), rgba(139, 92, 246, 0.05));
+    border: 1px solid rgba(139, 92, 246, 0.4);
     border-left: 4px solid #8B5CF6;
-
     border-radius: 13px;
-
     padding: 20px;
-
     color: #DDD6FE !important;
-
     font-size: 13px !important;
     line-height: 2 !important;
     font-weight: 600 !important;
-
     margin: 19px 0;
 }
 
 .status-heading {
     font-family: 'Outfit', sans-serif;
-
     font-size: 16px;
-
     font-weight: 800;
-
     line-height: 1.5;
-
     margin-bottom: 9px;
-
     color: #F0F6FF;
 }
 
@@ -1148,6 +960,28 @@ header[data-testid="stHeader"] {
 .status-pending strong {
     color: #FFFFFF;
     font-weight: 800;
+}
+
+
+/* ==========================================================
+   ADMIN CARD & INPUT
+========================================================== */
+
+.admin-login-card {
+    background: linear-gradient(135deg, #0F2138 0%, #122A47 100%);
+    border: 1px solid #1B3558;
+    border-radius: 19px;
+    padding: 32px;
+    box-shadow: 0 9px 28px rgba(0, 0, 0, 0.45);
+    margin: 20px 0;
+}
+
+.admin-panel-card {
+    background: #0F2138;
+    border: 1px solid #1B3558;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 16px;
 }
 
 
@@ -1162,22 +996,16 @@ header[data-testid="stHeader"] {
 
 .stSelectbox label {
     color: #D3E2F5 !important;
-
     font-weight: 800 !important;
     font-size: 13px !important;
-
     margin-bottom: 8px;
 }
 
 .stSelectbox [data-baseweb="select"] > div {
     background: #0F2138;
-
     border-color: #2D5182;
-
     border-radius: 11px;
-
     color: #EAF2FB !important;
-
     min-height: 45px;
 }
 
@@ -1201,29 +1029,40 @@ header[data-testid="stHeader"] {
 
 
 /* ==========================================================
+   TEXT INPUT
+========================================================== */
+
+.stTextInput label {
+    color: #D3E2F5 !important;
+    font-weight: 800 !important;
+    font-size: 13px !important;
+}
+
+.stTextInput input {
+    background: #0A1A32 !important;
+    color: #EAF2FB !important;
+    border: 1px solid #2D5182 !important;
+    border-radius: 11px !important;
+}
+
+
+/* ==========================================================
    EXPANDER
 ========================================================== */
 
 [data-testid="stExpander"] {
     background: #0F2138;
-
     border: 1px solid #1B3558;
-
     border-radius: 13px;
-
     overflow: hidden;
-
     margin-top: 12px;
     margin-bottom: 12px;
 }
 
 [data-testid="stExpander"] summary {
     color: #D3E2F5 !important;
-
     font-size: 13px;
-
     font-weight: 800 !important;
-
     padding: 12px;
 }
 
@@ -1234,9 +1073,7 @@ header[data-testid="stHeader"] {
 
 [data-testid="stExpander"] p {
     color: #C5D6EB !important;
-
     font-weight: 600 !important;
-
     line-height: 1.9 !important;
 }
 
@@ -1247,33 +1084,12 @@ header[data-testid="stHeader"] {
 
 hr {
     border-color: #1B3558 !important;
-
     margin-top: 31px !important;
     margin-bottom: 31px !important;
 }
 
 [data-testid="stVerticalBlock"] {
     gap: 0.85rem;
-}
-
-
-/* ==========================================================
-   SIDEBAR (ADMIN PANEL)
-========================================================== */
-
-[data-testid="stSidebar"] {
-    background: #081529 !important;
-    border-right: 1px solid #1B3558;
-}
-
-[data-testid="stSidebar"] * {
-    color: #C5D6EB;
-}
-
-[data-testid="stSidebar"] h1,
-[data-testid="stSidebar"] h2,
-[data-testid="stSidebar"] h3 {
-    color: #F0F6FF !important;
 }
 
 
@@ -1306,133 +1122,23 @@ hr {
 
 .footer {
     text-align: center;
-
     padding: 30px 10px 8px;
-
     margin-top: 35px;
-
     border-top: 1px solid #1B3558;
-
     color: #8299B8 !important;
-
     font-size: 12px;
-
     font-weight: 700;
-
     line-height: 2.1;
 }
 
 .footer-brand {
     font-family: 'Outfit', sans-serif;
-
     font-size: 17px;
-
     font-weight: 800;
-
     margin-bottom: 7px;
-
-    background: linear-gradient(
-        90deg,
-        #4B9BEF,
-        #75C0FF
-    );
-
+    background: linear-gradient(90deg, #4B9BEF, #75C0FF);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-}
-
-
-/* ==========================================================
-   RESPONSIVE DESIGN
-========================================================== */
-
-@media (max-width: 650px) {
-
-    .block-container {
-        padding: 1.5rem 1rem 2.5rem;
-    }
-
-    .brand-container {
-        margin-bottom: 32px;
-    }
-
-    .brand-logo {
-        width: 46px;
-        height: 46px;
-        min-width: 46px;
-        font-size: 23px;
-    }
-
-    .brand-name {
-        font-size: 21px;
-    }
-
-    .brand-caption {
-        font-size: 9px;
-        letter-spacing: 0.8px;
-    }
-
-    .brand-tag {
-        display: none;
-    }
-
-    .hero {
-        padding-bottom: 29px;
-    }
-
-    .hero-title {
-        font-size: 38px;
-        letter-spacing: -1.3px;
-    }
-
-    .hero-description {
-        font-size: 14px !important;
-        line-height: 1.9 !important;
-    }
-
-    .section-heading {
-        font-size: 19px;
-    }
-
-    .section-description {
-        font-size: 12px !important;
-    }
-
-    .upload-card {
-        padding: 19px;
-    }
-
-    .upload-title {
-        font-size: 19px;
-    }
-
-    .upload-subtitle {
-        font-size: 12px !important;
-    }
-
-    .result-card {
-        padding: 22px;
-    }
-
-    .result-title {
-        font-size: 33px;
-    }
-
-    .result-confidence {
-        font-size: 27px;
-    }
-
-    .status-good,
-    .status-warning,
-    .status-pending {
-        padding: 16px;
-        font-size: 12px !important;
-    }
-
-    .footer {
-        font-size: 11px;
-    }
-
 }
 
 </style>
@@ -1440,559 +1146,374 @@ hr {
 
 
 # ============================================================
-# LOAD MODEL
+# LOAD MODEL & PAGE STATE
 # ============================================================
 
 try:
-
     model, checkpoint = load_model()
-
 except Exception as error:
-
     st.error(str(error))
     st.stop()
 
+if "page" not in st.session_state:
+    st.session_state["page"] = "home"
+
+if "admin_authenticated" not in st.session_state:
+    st.session_state["admin_authenticated"] = False
+
 
 # ============================================================
-# ADMIN SIDEBAR PANEL
+# TOP HEADER + NAVIGATION BUTTON
 # ============================================================
 
-with st.sidebar:
+head_left, head_right = st.columns([3, 1], vertical_alignment="center")
 
-    st.markdown("## 🔐 Admin Approval Panel")
+with head_left:
+    st.html("""
+    <div class="brand-left" style="margin-bottom: 30px;">
+        <div class="brand-logo">🧠</div>
+        <div>
+            <div class="brand-name">AdaBriXNet</div>
+            <div class="brand-caption">Brain Stroke Detection</div>
+        </div>
+    </div>
+    """)
 
-    st.caption(
-        "Only approved submissions train the model."
-    )
-
-    admin_input = st.text_input(
-        "Admin Password",
-        type="password",
-        key="admin_password_input"
-    )
-
-    if admin_input:
-
-        if admin_input == get_admin_password():
-
-            st.session_state["admin_authenticated"] = True
-            st.success("✅ Admin authenticated")
-
-        else:
-
-            st.session_state["admin_authenticated"] = False
-            st.error("❌ Incorrect password")
+with head_right:
+    if st.session_state["page"] == "home":
+        if st.button("🔐 Admin", key="go_admin_btn", use_container_width=True):
+            st.session_state["page"] = "admin"
+            st.rerun()
+    else:
+        if st.button("🏠 Home", key="go_home_btn", use_container_width=True):
+            st.session_state["page"] = "home"
+            st.rerun()
 
 
-    if st.session_state.get("admin_authenticated"):
+# ============================================================
+# PAGE 1: ADMIN LOGIN & APPROVAL PAGE
+# ============================================================
 
-        p_images, p_labels, p_preds, p_confs = load_pending()
+if st.session_state["page"] == "admin":
 
-        st.markdown("---")
-        st.markdown(
-            f"### 📥 Pending Submissions: **{len(p_images)}**"
+    if not st.session_state["admin_authenticated"]:
+
+        st.html("""
+        <div class="section-heading" style="margin-top: 10px;">
+            <span class="section-number">🔐</span>
+            Admin Login
+        </div>
+        <div class="section-description">
+            Only administrators can approve or reject feedback labels for model adaptation.
+        </div>
+        """)
+
+        st.html('<div class="admin-login-card">')
+        admin_pw = st.text_input(
+            "Enter Admin Password",
+            type="password",
+            key="admin_pw_field",
+            placeholder="Enter password..."
         )
 
+        if st.button("Login to Admin Panel", type="primary", key="admin_login_btn", use_container_width=True):
+            if admin_pw == get_admin_password():
+                st.session_state["admin_authenticated"] = True
+                st.toast("Admin logged in successfully", icon="🔓")
+                st.rerun()
+            else:
+                st.error("❌ Incorrect password. Please try again.")
+        st.html('</div>')
+
+    else:
+
+        p_images, p_labels, p_preds, p_confs = load_pending()
+        f_images, _ = load_feedback()
+
+        top_c1, top_c2 = st.columns([3, 1], vertical_alignment="center")
+        with top_c1:
+            st.html("""
+            <div class="section-heading">
+                <span class="section-number">🛡️</span>
+                Admin Approval Dashboard
+            </div>
+            <div class="section-description">
+                Review pending user labels. Model training happens only when you click Approve.
+            </div>
+            """)
+        with top_c2:
+            if st.button("Logout", key="admin_logout_btn", use_container_width=True):
+                st.session_state["admin_authenticated"] = False
+                st.rerun()
+
+        m1, m2 = st.columns(2)
+        m1.metric("Pending Submissions", len(p_images))
+        m2.metric("Approved Feedback Images", len(f_images))
+
+        st.divider()
+
         if len(p_images) == 0:
-
-            st.info("No pending labels to review.")
-
+            st.info("✅ No pending submissions right now.")
         else:
-
             for i in range(len(p_images) - 1, -1, -1):
 
                 requested_label = CLASS_NAMES[int(p_labels[i])]
                 prev_pred_label = CLASS_NAMES[int(p_preds[i])]
                 prev_conf = float(p_confs[i])
 
-                with st.container(border=True):
+                st.html('<div class="admin-panel-card">')
 
-                    st.image(
-                        p_images[i],
-                        caption=f"Pending #{i + 1}",
-                        width=160
-                    )
+                c_img, c_info = st.columns([1, 2], gap="medium")
 
-                    st.caption(
-                        f"Model predicted: **{prev_pred_label}** "
-                        f"({prev_conf:.1%})"
-                    )
+                with c_img:
+                    st.image(p_images[i], caption=f"Pending #{i + 1}", width=180)
 
-                    st.caption(
-                        f"Requested label: **{requested_label}**"
-                    )
+                with c_info:
+                    st.markdown(f"**Previous Model Prediction:** `{prev_pred_label}` ({prev_conf:.1%})")
+                    st.markdown(f"**User Requested Label:** `{requested_label}`")
 
-                    c1, c2 = st.columns(2)
+                    st.write("")
 
-                    with c1:
+                    btn1, btn2 = st.columns(2)
+                    with btn1:
                         if st.button(
-                            "✅ Approve",
+                            "✅ Approve & Train",
                             key=f"approve_{i}",
                             type="primary",
                             use_container_width=True
                         ):
-
-                            with st.spinner("Training on approved sample..."):
-                                final_result = adapt_model(
+                            with st.spinner("Training model on approved sample..."):
+                                adapted = adapt_model(
                                     model,
                                     p_images[i],
                                     requested_label
                                 )
-
                             remove_pending(i)
-
-                            st.session_state["adapted_result"] = final_result
-                            st.session_state["last_image_bytes"] = None
-
-                            st.toast(
-                                "Approved & model updated",
-                                icon="✅"
-                            )
+                            st.toast("Approved & model updated!", icon="✅")
                             st.rerun()
 
-                    with c2:
+                    with btn2:
                         if st.button(
                             "❌ Reject",
                             key=f"reject_{i}",
                             use_container_width=True
                         ):
-
                             remove_pending(i)
                             st.toast("Submission rejected", icon="🗑️")
                             st.rerun()
 
-    else:
-        st.caption(
-            "Enter password to view and approve pending labels."
-        )
+                st.html('</div>')
 
 
 # ============================================================
-# BRAND HEADER
+# PAGE 2: HOME PAGE
 # ============================================================
 
-st.html("""
-<div class="brand-container">
-
-    <div class="brand-left">
-
-        <div class="brand-logo">🧠</div>
-
-        <div>
-            <div class="brand-name">
-                AdaBriXNet
-            </div>
-
-            <div class="brand-caption">
-                Brain Stroke Detection
-            </div>
-        </div>
-
-    </div>
-
-    <div class="brand-tag">
-        AI IMAGE ANALYSIS
-    </div>
-
-</div>
-""")
-
-
-# ============================================================
-# HERO SECTION
-# ============================================================
-
-st.html("""
-<div class="hero">
-
-    <div class="hero-eyebrow">
-        INTELLIGENT MEDICAL IMAGE ANALYSIS
-    </div>
-
-    <div class="hero-title">
-        Brain Stroke<br>
-        <span class="hero-gradient">
-            Detection.
-        </span>
-    </div>
-
-    <div class="hero-description">
-        Upload a brain CT image and let AdaBriXNet
-        analyze it. The model will classify the image
-        as Normal or Stroke based on its learned patterns.
-    </div>
-
-</div>
-""")
-
-
-# ============================================================
-# UPLOAD SECTION
-# ============================================================
-
-st.html("""
-<div class="upload-card">
-
-    <div class="upload-title">
-        Upload Your CT Image
-    </div>
-
-    <div class="upload-subtitle">
-        Choose a brain CT scan image from your device
-        to begin the analysis.
-    </div>
-
-</div>
-""")
-
-uploaded_file = st.file_uploader(
-    "Choose a brain CT image",
-    type=["jpg", "jpeg", "png"],
-    label_visibility="collapsed"
-)
-
-
-# ============================================================
-# IMAGE PROCESSING
-# ============================================================
-
-if uploaded_file is not None:
-
-    image_bytes = uploaded_file.getvalue()
-
-    try:
-
-        preview, image_array = preprocess_image(image_bytes)
-
-    except Exception as error:
-
-        st.error(f"Could not read this image: {error}")
-        st.stop()
-
-
-    # ========================================================
-    # IMAGE PREVIEW
-    # ========================================================
+else:
 
     st.html("""
-    <div class="section-heading">
-        <span class="section-number">01</span>
-        Image Preview
-    </div>
-
-    <div class="section-description">
-        Review your uploaded CT image before analysis.
+    <div class="hero">
+        <div class="hero-eyebrow">
+            INTELLIGENT MEDICAL IMAGE ANALYSIS
+        </div>
+        <div class="hero-title">
+            Brain Stroke<br>
+            <span class="hero-gradient">
+                Detection.
+            </span>
+        </div>
+        <div class="hero-description">
+            Upload a brain CT image and let AdaBriXNet
+            analyze it. The model will classify the image
+            as Normal or Stroke based on its learned patterns.
+        </div>
     </div>
     """)
 
-    col_img, col_btn = st.columns([1.15, 0.85], gap="large")
-
-    with col_img:
-
-        st.image(
-            preview,
-            caption="Uploaded CT Image",
-            width=320
-        )
-
-    with col_btn:
-
-        st.html("""
-        <div style="padding-top:25px;">
-
-            <div style="
-                font-family:'Outfit',sans-serif;
-                font-size:20px;
-                font-weight:800;
-                color:#75C0FF;
-                margin-bottom:12px;
-                line-height:1.5;
-            ">
-                Ready to analyze?
-            </div>
-
-            <div style="
-                font-size:13px;
-                line-height:1.9;
-                color:#B8CCE4;
-                font-weight:600;
-                margin-bottom:18px;
-            ">
-                Your image is ready.
-                Click below to get the model prediction.
-            </div>
-
+    st.html("""
+    <div class="upload-card">
+        <div class="upload-title">
+            Upload Your CT Image
         </div>
-        """)
+        <div class="upload-subtitle">
+            Choose a brain CT scan image from your device
+            to begin the analysis.
+        </div>
+    </div>
+    """)
 
-        if st.button(
-            "🔍  Analyze Image",
-            type="primary",
-            use_container_width=True,
-            key="analyze_btn"
-        ):
+    uploaded_file = st.file_uploader(
+        "Choose a brain CT image",
+        type=["jpg", "jpeg", "png"],
+        label_visibility="collapsed"
+    )
 
-            result = predict_image(model, image_array)
+    if uploaded_file is not None:
 
-            st.session_state["last_image_bytes"] = image_bytes
-            st.session_state["last_prediction"] = result
-            st.session_state["adapted_result"] = None
+        image_bytes = uploaded_file.getvalue()
 
-            st.rerun()
-
-
-    # ========================================================
-    # PREDICTION RESULT
-    # ========================================================
-
-    result = st.session_state.get("last_prediction")
-
-    if (
-        result is not None
-        and st.session_state.get("last_image_bytes") == image_bytes
-    ):
-
-        st.divider()
+        try:
+            preview, image_array = preprocess_image(image_bytes)
+        except Exception as error:
+            st.error(f"Could not read this image: {error}")
+            st.stop()
 
         st.html("""
         <div class="section-heading">
-            <span class="section-number">02</span>
-            Prediction Result
+            <span class="section-number">01</span>
+            Image Preview
         </div>
-
         <div class="section-description">
-            AdaBriXNet classification output for the uploaded image.
+            Review your uploaded CT image before analysis.
         </div>
         """)
 
-        st.html(f"""
-        <div class="result-card">
+        col_img, col_btn = st.columns([1.15, 0.85], gap="large")
 
-            <div class="result-eyebrow">
-                MODEL PREDICTION
-            </div>
+        with col_img:
+            st.image(preview, caption="Uploaded CT Image", width=320)
 
-            <div class="result-title">
-                {result["label"]}
-            </div>
-
-            <div class="result-confidence-label">
-                MODEL CONFIDENCE
-            </div>
-
-            <div class="result-confidence">
-                {result["confidence"]:.1%}
-            </div>
-
-        </div>
-        """)
-
-        st.html(
-            f"<div style='color:#8FA5C1; font-size:12px; font-weight:800; line-height:1.8; margin-top:6px;'>Confidence score: {result['confidence']:.1%}</div>"
-        )
-
-
-        # ====================================================
-        # PROBABILITY DETAILS
-        # ====================================================
-
-        with st.expander("View detailed class probabilities"):
-
-            p1, p2 = st.columns(2)
-
-            p1.metric(
-                "Normal",
-                f"{result['normal_probability']:.1%}"
-            )
-
-            p2.metric(
-                "Stroke",
-                f"{result['stroke_probability']:.1%}"
-            )
-
-
-        # ====================================================
-        # CONFIDENT PREDICTION
-        # ====================================================
-
-        st.divider()
-
-        if result["confidence"] >= CONFIDENCE_THRESHOLD:
-
-            st.html(f"""
-            <div class="status-good">
-
-                <div class="status-heading">
-                    ✓ Confident Prediction
+        with col_btn:
+            st.html("""
+            <div style="padding-top:25px;">
+                <div style="
+                    font-family:'Outfit',sans-serif;
+                    font-size:20px;
+                    font-weight:800;
+                    color:#75C0FF;
+                    margin-bottom:12px;
+                    line-height:1.5;
+                ">
+                    Ready to analyze?
                 </div>
-
-                The model predicted
-                <strong>{result["label"]}</strong>
-                with {result["confidence"]:.1%} confidence.
-
-                If this prediction is incorrect,
-                you can submit the verified label for admin approval.
-
+                <div style="
+                    font-size:13px;
+                    line-height:1.9;
+                    color:#B8CCE4;
+                    font-weight:600;
+                    margin-bottom:18px;
+                ">
+                    Your image is ready.
+                    Click below to get the model prediction.
+                </div>
             </div>
             """)
-
-            with st.expander("Report an incorrect prediction"):
-
-                correction = st.selectbox(
-                    "Select the verified label",
-                    ["Normal", "Stroke"],
-                    key="correction_label"
-                )
-
-                if st.button(
-                    "Submit for Admin Approval",
-                    type="primary",
-                    key="submit_correction_btn",
-                    use_container_width=True
-                ):
-
-                    add_pending(image_array, correction, result)
-
-                    st.toast(
-                        "Submitted for admin approval",
-                        icon="📩"
-                    )
-
-                    st.session_state["pending_submitted"] = True
-
-                    st.rerun()
-
-
-        # ====================================================
-        # LOW CONFIDENCE PREDICTION
-        # ====================================================
-
-        else:
-
-            st.html(f"""
-            <div class="status-warning">
-
-                <div class="status-heading">
-                    ⚠ Low Confidence Prediction
-                </div>
-
-                The model confidence is
-                <strong>{result["confidence"]:.1%}</strong>,
-                which is below the required
-                <strong>{CONFIDENCE_THRESHOLD:.0%}</strong>
-                threshold.
-
-                Please provide the verified label for admin approval.
-
-            </div>
-            """)
-
-            verified_label = st.selectbox(
-                "Select the correct label",
-                ["Normal", "Stroke"],
-                key="verified_label"
-            )
 
             if st.button(
-                "Submit Label for Admin Approval",
+                "🔍  Analyze Image",
                 type="primary",
-                key="submit_low_btn",
-                use_container_width=True
+                use_container_width=True,
+                key="analyze_btn"
             ):
-
-                add_pending(image_array, verified_label, result)
-
-                st.toast(
-                    "Submitted for admin approval",
-                    icon="📩"
-                )
-
-                st.session_state["pending_submitted"] = True
-
+                result = predict_image(model, image_array)
+                st.session_state["last_image_bytes"] = image_bytes
+                st.session_state["last_prediction"] = result
+                st.session_state["pending_submitted"] = False
                 st.rerun()
 
+        result = st.session_state.get("last_prediction")
 
-        # ====================================================
-        # PENDING APPROVAL NOTICE
-        # ====================================================
-
-        if st.session_state.get("pending_submitted"):
-
-            st.html("""
-            <div class="status-pending">
-
-                <div class="status-heading">
-                    📩 Submitted for Admin Approval
-                </div>
-
-                Your verified label has been sent to the admin.
-                The model will only update after an admin
-                approves this submission.
-
-            </div>
-            """)
-
-
-        # ====================================================
-        # UPDATED PREDICTION (after admin approval)
-        # ====================================================
-
-        adapted_result = st.session_state.get("adapted_result")
-
-        if adapted_result is not None:
-
+        if (
+            result is not None
+            and st.session_state.get("last_image_bytes") == image_bytes
+        ):
             st.divider()
 
             st.html("""
             <div class="section-heading">
-                <span class="section-number">03</span>
-                Updated Prediction
+                <span class="section-number">02</span>
+                Prediction Result
             </div>
-
             <div class="section-description">
-                Prediction after admin-approved adaptive learning.
+                AdaBriXNet classification output for the uploaded image.
             </div>
             """)
 
             st.html(f"""
             <div class="result-card">
-
-                <div class="result-eyebrow">
-                    UPDATED MODEL PREDICTION
-                </div>
-
-                <div class="result-title">
-                    {adapted_result["label"]}
-                </div>
-
-                <div class="result-confidence-label">
-                    UPDATED CONFIDENCE
-                </div>
-
-                <div class="result-confidence">
-                    {adapted_result["confidence"]:.1%}
-                </div>
-
+                <div class="result-eyebrow">MODEL PREDICTION</div>
+                <div class="result-title">{result["label"]}</div>
+                <div class="result-confidence-label">MODEL CONFIDENCE</div>
+                <div class="result-confidence">{result["confidence"]:.1%}</div>
             </div>
             """)
 
             st.html(
-                f"<div style='color:#8FA5C1; font-size:12px; font-weight:800; line-height:1.8; margin-top:6px;'>Updated confidence: {adapted_result['confidence']:.1%}</div>"
+                f"<div style='color:#8FA5C1; font-size:12px; font-weight:800; line-height:1.8; margin-top:6px;'>Confidence score: {result['confidence']:.1%}</div>"
             )
 
-            with st.expander("View updated class probabilities"):
-
+            with st.expander("View detailed class probabilities"):
                 p1, p2 = st.columns(2)
+                p1.metric("Normal", f"{result['normal_probability']:.1%}")
+                p2.metric("Stroke", f"{result['stroke_probability']:.1%}")
 
-                p1.metric(
-                    "Normal",
-                    f"{adapted_result['normal_probability']:.1%}"
+            st.divider()
+
+            if result["confidence"] >= CONFIDENCE_THRESHOLD:
+
+                st.html(f"""
+                <div class="status-good">
+                    <div class="status-heading">✓ Confident Prediction</div>
+                    The model predicted <strong>{result["label"]}</strong>
+                    with {result["confidence"]:.1%} confidence.
+                    If this prediction is incorrect, you can submit the verified label for admin approval.
+                </div>
+                """)
+
+                with st.expander("Report an incorrect prediction"):
+                    correction = st.selectbox(
+                        "Select the verified label",
+                        ["Normal", "Stroke"],
+                        key="correction_label"
+                    )
+
+                    if st.button(
+                        "Submit for Admin Approval",
+                        type="primary",
+                        key="submit_correction_btn",
+                        use_container_width=True
+                    ):
+                        add_pending(image_array, correction, result)
+                        st.session_state["pending_submitted"] = True
+                        st.toast("Submitted for admin approval", icon="📩")
+                        st.rerun()
+
+            else:
+
+                st.html(f"""
+                <div class="status-warning">
+                    <div class="status-heading">⚠ Low Confidence Prediction</div>
+                    The model confidence is <strong>{result["confidence"]:.1%}</strong>,
+                    which is below the required <strong>{CONFIDENCE_THRESHOLD:.0%}</strong> threshold.
+                    Please provide the verified label for admin approval.
+                </div>
+                """)
+
+                verified_label = st.selectbox(
+                    "Select the correct label",
+                    ["Normal", "Stroke"],
+                    key="verified_label"
                 )
 
-                p2.metric(
-                    "Stroke",
-                    f"{adapted_result['stroke_probability']:.1%}"
-                )
+                if st.button(
+                    "Submit Label for Admin Approval",
+                    type="primary",
+                    key="submit_low_btn",
+                    use_container_width=True
+                ):
+                    add_pending(image_array, verified_label, result)
+                    st.session_state["pending_submitted"] = True
+                    st.toast("Submitted for admin approval", icon="📩")
+                    st.rerun()
+
+            if st.session_state.get("pending_submitted"):
+                st.html("""
+                <div class="status-pending">
+                    <div class="status-heading">📩 Submitted for Admin Approval</div>
+                    Your verified label has been sent to the administrator.
+                    The model will only train after an admin approves this submission.
+                </div>
+                """)
 
 
 # ============================================================
@@ -2001,17 +1522,10 @@ if uploaded_file is not None:
 
 st.html("""
 <div class="footer">
-
-    <div class="footer-brand">
-        AdaBriXNet
-    </div>
-
+    <div class="footer-brand">AdaBriXNet</div>
     Brain Stroke Detection
-
     <br>
-
     Research and educational prototype only.
     Not intended for clinical diagnosis.
-
 </div>
 """)
