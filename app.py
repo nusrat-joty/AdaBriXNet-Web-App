@@ -270,16 +270,13 @@ def build_xai_report(model, image_array, result):
         model, image_array, predicted_index
     )
 
-    # Grad-CAM overlay
     jet = _apply_jet_colormap(gradcam)
     overlay = np.clip(0.55 * image_array + 0.45 * jet, 0.0, 1.0)
     overlay_pil = Image.fromarray((overlay * 255).astype(np.uint8))
 
-    # Saliency colormap
     sal_jet = _apply_jet_colormap(saliency)
     saliency_pil = Image.fromarray((sal_jet * 255).astype(np.uint8))
 
-    # Metrics
     high_focus_mask = gradcam >= 0.5
     focus_percentage = float(np.mean(high_focus_mask) * 100.0)
     peak_value = float(np.max(gradcam))
@@ -1571,12 +1568,6 @@ else:
                 xm3.metric(
                     "Peak Coordinate",
                     f"{xai_data['peak_x_pct']:.0f}%, {xai_data['peak_y_pct']:.0f}%"
-                )
-
-                st.caption(
-                    f"Target convolutional layer: `{xai_data['last_conv_layer']}` | "
-                    f"Mean Activation: `{xai_data['mean_activation']:.3f}` | "
-                    f"Peak Activation: `{xai_data['peak_value']:.3f}`"
                 )
 
                 xai_img = create_downloadable_xai_image(preview, xai_data, result)
