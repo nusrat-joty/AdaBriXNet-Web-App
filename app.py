@@ -5,7 +5,7 @@ import numpy as np
 import streamlit as st
 import tensorflow as tf
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from tensorflow.keras.layers import (
     Input, Conv2D, MaxPooling2D,
     BatchNormalization, Flatten, Dense
@@ -152,6 +152,201 @@ def predict_image(model, image_array):
         "stroke_probability": probability_stroke,
         "normal_probability": 1.0 - probability_stroke
     }
+
+
+# ============================================================
+# XAI REPORT (ROCK-SOLID GRAD-CAM + SALIENCY)
+# ============================================================
+
+def _apply_jet_colormap(heatmap):
+
+    h = np.clip(heatmap, 0.0, 1.0)
+    r = np.clip(1.5 - np.abs(4.0 * h - 3.0), 0.0, 1.0)
+    g = np.clip(1.5 - np.abs(4.0 * h - 2.0), 0.0, 1.0)
+    b = np.clip(1.5 - np.abs(4.0 * h - 1.0), 0.0, 1.0)
+
+    return np.stack([r, g, b], axis=-1)
+
+
+def generate_gradcam_and_saliency(model, image_array, predicted_index):
+
+    img_tensor = tf.convert_to_tensor(
+        np.expand_dims(image_array, axis=0),
+        dtype=tf.float32
+    )
+
+    with tf.GradientTape() as tape:
+        tape.watch(img_tensor)
+
+        x = img_tensor
+        last_conv_output = None
+        last_conv_name = "conv2d"
+
+        for layer in model.layers:
+            x = layer(x, training=False)
+            if isinstance(layer, tf.keras.layers.Conv2D):
+                last_conv_output = x
+                last_conv_name = layer.name
+
+        predictions = x
+
+        if predicted_index == 1:
+            class_score = predictions[:, 0]
+        else:
+            class_score = 1.0 - predictions[:, 0]
+
+    grads = tape.gradient(class_score, [last_conv_output, img_tensor])
+    conv_grads = grads[0]
+    input_grads = grads[1][0]
+
+    # Grad-CAM
+    if conv_grads is not None and last_conv_output is not None:
+        pooled_grads = tf.reduce_mean(conv_grads, axis=(0, 1, 2))
+        conv_out = last_conv_output[0]
+        heatmap = conv_out @ pooled_grads[..., tf.newaxis]
+        heatmap = tf.squeeze(heatmap).numpy()
+
+        heatmap = np.maximum(heatmap, 0.0)
+        max_val = float(np.max(heatmap))
+
+        if max_val > 1e-12:
+            heatmap = heatmap / max_val
+        else:
+            heatmap = np.abs(heatmap) / (np.max(np.abs(heatmap)) + 1e-12)
+
+        heatmap_tensor = tf.convert_to_tensor(heatmap[..., np.newaxis])
+        heatmap_resized = tf.image.resize(
+            heatmap_tensor, IMG_SIZE
+        ).numpy().squeeze()
+
+        heatmap_resized = np.clip(heatmap_resized, 0.0, 1.0)
+    else:
+        heatmap_resized = np.zeros(IMG_SIZE, dtype=np.float32)
+
+    # Saliency
+    if input_grads is not None:
+        saliency = tf.reduce_max(tf.abs(input_grads), axis=-1).numpy()
+        max_sal = float(np.max(saliency))
+
+        if max_sal > 1e-12:
+            saliency = saliency / max_sal
+        else:
+            saliency = np.abs(saliency) / (np.max(np.abs(saliency)) + 1e-12)
+    else:
+        saliency = np.zeros(IMG_SIZE, dtype=np.float32)
+
+    return heatmap_resized, np.clip(saliency, 0.0, 1.0), last_conv_name
+
+
+def describe_peak_region(heatmap):
+
+    h, w = heatmap.shape
+    total = float(np.sum(heatmap)) + 1e-12
+
+    yy, xx = np.mgrid[0:h, 0:w]
+    cy = float(np.sum(yy * heatmap) / total) / h
+    cx = float(np.sum(xx * heatmap) / total) / w
+
+    if 0.35 <= cy <= 0.65 and 0.35 <= cx <= 0.65:
+        return "Central Core Region"
+
+    vertical = "Upper" if cy < 0.35 else ("Lower" if cy > 0.65 else "Mid")
+    horizontal = "Left" if cx < 0.35 else ("Right" if cx > 0.65 else "Central")
+
+    if vertical == "Mid" and horizontal == "Left":
+        return "Left Hemisphere"
+    if vertical == "Mid" and horizontal == "Right":
+        return "Right Hemisphere"
+    if horizontal == "Central":
+        return f"{vertical} Central Region"
+    return f"{vertical} {horizontal} Region"
+
+
+def build_xai_report(model, image_array, result):
+
+    predicted_index = CLASS_INDICES[result["label"]]
+
+    gradcam, saliency, last_conv_name = generate_gradcam_and_saliency(
+        model, image_array, predicted_index
+    )
+
+    # Grad-CAM overlay
+    jet = _apply_jet_colormap(gradcam)
+    overlay = np.clip(0.55 * image_array + 0.45 * jet, 0.0, 1.0)
+    overlay_pil = Image.fromarray((overlay * 255).astype(np.uint8))
+
+    # Saliency colormap
+    sal_jet = _apply_jet_colormap(saliency)
+    saliency_pil = Image.fromarray((sal_jet * 255).astype(np.uint8))
+
+    # Metrics
+    high_focus_mask = gradcam >= 0.5
+    focus_percentage = float(np.mean(high_focus_mask) * 100.0)
+    peak_value = float(np.max(gradcam))
+    mean_activation = float(np.mean(gradcam))
+    peak_region = describe_peak_region(gradcam)
+
+    peak_idx = np.unravel_index(np.argmax(gradcam), gradcam.shape)
+    peak_y_pct = (peak_idx[0] / gradcam.shape[0]) * 100.0
+    peak_x_pct = (peak_idx[1] / gradcam.shape[1]) * 100.0
+
+    if result["label"] == "Stroke":
+        summary = (
+            f"The model identified Stroke patterns with "
+            f"{result['confidence']:.1%} confidence. "
+            f"Grad-CAM highlights maximum activation in the {peak_region} "
+            f"(approx. {peak_x_pct:.0f}% horizontal, {peak_y_pct:.0f}% vertical). "
+            f"High-focus activation covers {focus_percentage:.1f}% of the image."
+        )
+    else:
+        summary = (
+            f"The model identified Normal brain CT patterns with "
+            f"{result['confidence']:.1%} confidence. "
+            f"Grad-CAM highlights decision focus in the {peak_region} "
+            f"(approx. {peak_x_pct:.0f}% horizontal, {peak_y_pct:.0f}% vertical). "
+            f"High-focus activation covers {focus_percentage:.1f}% of the image."
+        )
+
+    return {
+        "gradcam_overlay": overlay_pil,
+        "saliency_map": saliency_pil,
+        "last_conv_layer": last_conv_name,
+        "focus_percentage": focus_percentage,
+        "peak_value": peak_value,
+        "mean_activation": mean_activation,
+        "peak_region": peak_region,
+        "peak_x_pct": peak_x_pct,
+        "peak_y_pct": peak_y_pct,
+        "summary": summary
+    }
+
+
+def create_downloadable_xai_image(original_img, xai_data, result):
+
+    w, h = 256, 256
+    canvas = Image.new("RGB", (w * 2 + 30, h + 90), (10, 26, 50))
+    draw = ImageDraw.Draw(canvas)
+
+    canvas.paste(original_img.resize((w, h)), (10, 40))
+    canvas.paste(xai_data["gradcam_overlay"].resize((w, h)), (w + 20, 40))
+
+    draw.text(
+        (10, 10),
+        f"Original CT | Pred: {result['label']} ({result['confidence']:.1%})",
+        fill=(240, 246, 255)
+    )
+    draw.text(
+        (10, h + 50),
+        f"Peak Region: {xai_data['peak_region']} | High Focus: {xai_data['focus_percentage']:.1f}%",
+        fill=(197, 214, 235)
+    )
+    draw.text(
+        (10, h + 68),
+        "Grad-CAM XAI Report - AdaBriXNet",
+        fill=(117, 192, 255)
+    )
+
+    return canvas
 
 
 # ============================================================
@@ -819,6 +1014,19 @@ header[data-testid="stHeader"] {
     margin: 19px 0;
 }
 
+.status-xai {
+    background: linear-gradient(110deg, rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.05));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-left: 4px solid #38BDF8;
+    border-radius: 13px;
+    padding: 20px;
+    color: #BAE6FD !important;
+    font-size: 13px !important;
+    line-height: 2 !important;
+    font-weight: 600 !important;
+    margin: 19px 0;
+}
+
 .status-heading {
     font-family: 'Outfit', sans-serif;
     font-size: 16px;
@@ -830,7 +1038,8 @@ header[data-testid="stHeader"] {
 
 .status-good strong,
 .status-warning strong,
-.status-pending strong {
+.status-pending strong,
+.status-xai strong {
     color: #FFFFFF;
     font-weight: 800;
 }
@@ -1251,7 +1460,7 @@ else:
                     margin-bottom:18px;
                 ">
                     Your image is ready.
-                    Click below to get the model prediction.
+                    Click below to get the model prediction and XAI report.
                 </div>
             </div>
             """)
@@ -1266,6 +1475,11 @@ else:
                 st.session_state["last_image_bytes"] = image_bytes
                 st.session_state["last_prediction"] = result
                 st.session_state["pending_submitted"] = False
+
+                with st.spinner("Generating Prediction and XAI Report..."):
+                    st.session_state["xai_report"] = build_xai_report(
+                        model, image_array, result
+                    )
                 st.rerun()
 
         result = st.session_state.get("last_prediction")
@@ -1275,6 +1489,10 @@ else:
             and st.session_state.get("last_image_bytes") == image_bytes
         ):
             st.divider()
+
+            # ====================================================
+            # 02: PREDICTION RESULT
+            # ====================================================
 
             st.html("""
             <div class="section-heading">
@@ -1304,7 +1522,91 @@ else:
                 p1.metric("Normal", f"{result['normal_probability']:.1%}")
                 p2.metric("Stroke", f"{result['stroke_probability']:.1%}")
 
+            # ====================================================
+            # 03: XAI REPORT (ALWAYS VISIBLE, AUTO-GENERATED)
+            # ====================================================
+
             st.divider()
+
+            st.html("""
+            <div class="section-heading">
+                <span class="section-number">03</span>
+                XAI Report
+            </div>
+            <div class="section-description">
+                Explainable AI analysis showing which regions influenced the prediction.
+            </div>
+            """)
+
+            xai_data = st.session_state.get("xai_report")
+
+            if xai_data is not None:
+
+                st.html(f"""
+                <div class="status-xai">
+                    <div class="status-heading">🧠 XAI Interpretation Summary</div>
+                    {xai_data["summary"]}
+                </div>
+                """)
+
+                xcol1, xcol2 = st.columns(2)
+
+                with xcol1:
+                    st.image(
+                        xai_data["gradcam_overlay"],
+                        caption="Grad-CAM Heatmap Overlay",
+                        width=320
+                    )
+
+                with xcol2:
+                    st.image(
+                        xai_data["saliency_map"],
+                        caption="Saliency Attribution Map",
+                        width=320
+                    )
+
+                xm1, xm2, xm3 = st.columns(3)
+                xm1.metric("Peak Region", xai_data["peak_region"])
+                xm2.metric("High Focus Area", f"{xai_data['focus_percentage']:.1f}%")
+                xm3.metric(
+                    "Peak Coordinate",
+                    f"{xai_data['peak_x_pct']:.0f}%, {xai_data['peak_y_pct']:.0f}%"
+                )
+
+                st.caption(
+                    f"Target convolutional layer: `{xai_data['last_conv_layer']}` | "
+                    f"Mean Activation: `{xai_data['mean_activation']:.3f}` | "
+                    f"Peak Activation: `{xai_data['peak_value']:.3f}`"
+                )
+
+                xai_img = create_downloadable_xai_image(preview, xai_data, result)
+                buf = io.BytesIO()
+                xai_img.save(buf, format="PNG")
+
+                st.download_button(
+                    label="⬇️ Download XAI Report Image",
+                    data=buf.getvalue(),
+                    file_name=f"AdaBriXNet_XAI_Report_{result['label']}.png",
+                    mime="image/png",
+                    key="download_xai_btn",
+                    use_container_width=True
+                )
+
+            # ====================================================
+            # 04: FEEDBACK / ADMIN REVIEW SUBMISSION
+            # ====================================================
+
+            st.divider()
+
+            st.html("""
+            <div class="section-heading">
+                <span class="section-number">04</span>
+                Feedback & Review
+            </div>
+            <div class="section-description">
+                Submit verified labels for administrator review before model adaptation.
+            </div>
+            """)
 
             if result["confidence"] >= CONFIDENCE_THRESHOLD:
 
